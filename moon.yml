@@ -1,0 +1,115 @@
+$schema: 'https://moonrepo.dev/schemas/project.json'
+# The gates, as moon tasks. devenv.nix's scripts of the same names run them
+# (`devenv shell -- check` is `moon run repo:check`), CI runs those scripts, and the
+# test-fast hook runs `test`. The commands are the gates' own; moon only adds the cache:
+# a run whose inputs match an earlier one, in this checkout or in any worktree of it
+# (.moon/workspace.yml), is replayed with its output instead of run again.
+#
+# Inputs are what each gate reads, plus `toolchain`: the files that pin the compiler and
+# the tools (devenv.lock, and flake.lock for id_vcov), so a bump re-runs everything. A
+# file a gate reads that is not listed here makes a stale pass possible; add it.
+fileGroups:
+  sources:
+    - 'src/**/*'
+    - 'tests/**/*'
+    - 'Cargo.toml'
+    - 'Cargo.lock'
+    - 'rustfmt.toml'
+    - 'clippy.toml'
+    # cargo package includes them.
+    - 'README.md'
+    - 'LICENSE'
+    - 'CHANGELOG.md'
+    - 'fixtures/minimal/golden-cli-path-info.json'
+    - 'fixtures/minimal/golden-path-info-a.json'
+    - 'fixtures/minimal/golden-referrers-c.json'
+    - 'fixtures/minimal/paths.txt'
+    - 'fixtures/minimal/var'
+  # What the docs gate reads: the Markdown, named by directory so that no build output
+  # under target/ can reach the hash.
+  tree:
+    - '*.md'
+    - 'docs/**/*'
+  toolchain:
+    - 'devenv.nix'
+    - 'devenv.yaml'
+    - 'devenv.lock'
+    - 'flake.lock'
+tasks:
+  check:
+    description: 'fmt, clippy -D warnings, every test, cargo package (CI job `devenv`)'
+    script: |
+      set -euo pipefail
+      cargo fmt --check
+      cargo clippy --locked --all-targets --all-features -- -D warnings
+      cargo test --locked --all-features
+      cargo package --locked --allow-dirty --quiet
+    inputs:
+      - '@group(sources)'
+      - '@group(toolchain)'
+  check-nix:
+    description: 'alejandra --check, nix flake check (`devenv test` runs it after check)'
+    script: |
+      set -euo pipefail
+      git ls-files -z "*.nix" | xargs -0 alejandra --check --quiet
+      nix flake check -L
+    inputs:
+      - '@group(sources)'
+      - 'flake.nix'
+      - 'flake.lock'
+      - 'devenv.nix'
+      - 'nix/**/*'
+  test:
+    description: "the library's unit tests, a few seconds when warm (the test-fast hook)"
+    script: |
+      set -euo pipefail
+      cargo test --lib -q --all-features
+    inputs:
+      - '@group(sources)'
+      - '@group(toolchain)'
+  bdd:
+    description: "every test: the unit tests and the binary's contract (CI job `bdd`)"
+    script: |
+      set -euo pipefail
+      cargo test --locked --all-features
+    inputs:
+      - '@group(sources)'
+      - '@group(toolchain)'
+  lint:
+    description: 'cargo fmt --check, clippy -D warnings (missing_docs included), rustdoc -D warnings (CI job `lint`)'
+    script: |
+      set -euo pipefail
+      cargo fmt --check
+      cargo clippy --locked --all-targets --all-features -- -D warnings
+      RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --all-features
+    inputs:
+      - '@group(sources)'
+      - '@group(toolchain)'
+  docs:
+    description: 'the Markdown: fails while a fill marker is left'
+    script: |
+      set -euo pipefail
+      if grep -rnx '<!-- fill -->' --include='*.md' . --exclude-dir=target --exclude-dir=.devenv; then
+        echo "docs: fill markers left (above)" >&2
+        exit 1
+      fi
+    inputs:
+      - '@group(tree)'
+      - '@group(toolchain)'
+  coverage:
+    description: 'cargo llvm-cov, then id_vcov check against coverage.toml (CI job `coverage`)'
+    script: |
+      set -euo pipefail
+      mkdir -p target
+      cargo llvm-cov --locked --all-features --no-report
+      cargo llvm-cov report --no-default-ignore-filename-regex \
+        --ignore-filename-regex '/rustc/|/\.cargo/(registry|git)/|/nix/store/' \
+        --lcov --output-path target/cov.lcov
+      id_vcov check --lcov target/cov.lcov | tee target/cov.txt
+    inputs:
+      - '@group(sources)'
+      - '@group(toolchain)'
+      - 'coverage.toml'
+    outputs:
+      - 'target/cov.lcov'
+      - 'target/cov.txt'

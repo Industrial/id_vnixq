@@ -1,0 +1,9 @@
+target/
+result
+result-*
+.devenv/
+.devenv.flake.nix
+.direnv/
+.pre-commit-config.yaml
+# moon: task hashes, outputs and the shared worktree cache.
+.moon/cache/

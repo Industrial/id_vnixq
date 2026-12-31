@@ -1,0 +1,5 @@
+# The coverage gate: `id_vcov check` fails under this share of counted lines.
+# It may only rise. There is no way to exclude anything, here or anywhere.
+# At the move out of Industrial/assay (2026-12-31) the crate stood at the value below
+# (rounded down); 95 is the mission's aim.
+min = 98
