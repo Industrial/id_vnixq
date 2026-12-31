@@ -1,4 +1,4 @@
-//! Small program-edge helpers shared by the workspace's bins (nixstore, nixq, nixdrv, ...).
+//! Small program-edge helpers shared by the id_v* Nix tools (vnixq, vdrv, vnixfetch, assay).
 
 use std::fmt;
 use std::io::Write;
@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use id_effect::{Effect, HNil, fail, succeed, suspend};
 use id_effect_cli::{RunMainConfig, run_main};
 
-use crate::error::InfraError;
+use crate::store::error::InfraError;
 
 /// Lifts a finished `Result` into an effect that needs nothing (so `~from_result(..)` binds
 /// inside any `effect!` without annotations).

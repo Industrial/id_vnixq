@@ -6,10 +6,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 use id_effect::{Effect, Layer, caps, hlist, suspend, sync};
 use rusqlite::Connection;
 
-use crate::db::{open_store_db, query_path_info};
-use crate::edge::from_result;
-use crate::error::InfraError;
-use crate::model::{PathInfo, QueryOpts};
+use crate::store::edge::from_result;
+use crate::store::error::InfraError;
+use crate::store::{PathInfo, QueryOpts};
+use crate::store::{open_store_db, query_path_info};
 
 /// Read path-info for store paths. Methods return effects that need nothing (`R = HNil`).
 pub trait PathInfoStore: Send + Sync {
@@ -21,7 +21,7 @@ pub trait PathInfoStore: Send + Sync {
 #[derive(Clone)]
 pub struct PathInfoService(pub Arc<dyn PathInfoStore>);
 
-/// Everything nixstore commands need.
+/// Everything the path-info commands need.
 pub type NixstoreEnv = caps!(PathInfoService);
 
 /// Sqlite-backed store over one read-only connection to `{store_root}/var/nix/db/db.sqlite`.
@@ -98,9 +98,9 @@ mod fake {
   use id_effect::{Effect, suspend};
 
   use super::PathInfoStore;
-  use crate::edge::from_result;
-  use crate::error::InfraError;
-  use crate::model::{PathInfo, QueryOpts};
+  use crate::store::edge::from_result;
+  use crate::store::error::InfraError;
+  use crate::store::{PathInfo, QueryOpts};
 
   /// In-memory path-info (tests; `test-support` feature).
   #[derive(Default)]
@@ -134,10 +134,10 @@ mod fake {
         from_result(
           found
             .map(|mut info| {
-              if !opts.include_referrers {
+              if !opts.referrers {
                 info.referrers = None;
               }
-              if !opts.include_closure_size {
+              if !opts.closure_size {
                 info.closure_size = None;
               }
               info

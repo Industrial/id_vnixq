@@ -37,8 +37,8 @@ mod fake {
   use std::path::{Path, PathBuf};
   use std::sync::{Arc, Mutex, PoisonError};
 
+  use crate::store::edge::from_result;
   use id_effect::{Effect, suspend};
-  use nixstore::edge::from_result;
 
   use super::JsonSource;
   use crate::error::InfraError;

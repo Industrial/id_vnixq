@@ -17,6 +17,7 @@ pub mod live;
 pub mod normalize;
 pub mod path;
 pub mod predicate;
+pub mod store;
 
 #[cfg(any(test, feature = "test-support"))]
 pub use caps::MockJsonSource;
@@ -28,6 +29,7 @@ pub use force_path::force_paths;
 pub use normalize::normalize_value;
 pub use path::{AttrPath, PathSegment, get_at_path, parse_attrpath};
 pub use predicate::{fold_object_keys, value_contains_subset, value_has_attrs};
+pub use store::edge;
 
 pub use id_effect::Exit;
 

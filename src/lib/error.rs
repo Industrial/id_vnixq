@@ -27,7 +27,7 @@ pub enum InfraError {
   Path(#[from] PathError),
   /// A store path-info query failed.
   #[error(transparent)]
-  Store(#[from] nixstore::InfraError),
+  Store(#[from] crate::store::InfraError),
 }
 
 /// Attrpath parse / resolve failures.
@@ -97,7 +97,7 @@ mod tests {
       "path not found: a"
     );
     assert!(
-      InfraError::from(nixstore::InfraError::UnknownPath("/nix/store/x".into()))
+      InfraError::from(crate::store::InfraError::UnknownPath("/nix/store/x".into()))
         .to_string()
         .contains("unknown store path")
     );

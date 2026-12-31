@@ -1,4 +1,4 @@
-//! Error types for nixstore.
+//! Errors of the path-info side (formerly the nixstore crate's).
 
 use thiserror::Error;
 
@@ -70,5 +70,36 @@ mod tests {
       message: "m".into(),
     };
     assert!(io.to_string().contains("io error"));
+  }
+}
+/// id_vstore's path-info failures, in this crate's terms (the wording is unchanged).
+impl From<nix_store_core::pathinfo::PathInfoError> for InfraError {
+  fn from(e: nix_store_core::pathinfo::PathInfoError) -> Self {
+    use nix_store_core::pathinfo::PathInfoError as E;
+    match e {
+      E::DbMissing(path) => Self::DbMissing(path),
+      E::Sqlite(e) => Self::Sqlite(e.to_string()),
+      E::InvalidHash(hash) => Self::InvalidHash(hash),
+    }
+  }
+}
+
+#[cfg(test)]
+mod from_pathinfo_error {
+  use super::InfraError;
+  use nix_store_core::pathinfo::PathInfoError as E;
+
+  #[test]
+  fn every_variant_maps_with_its_text() {
+    assert_eq!(
+      InfraError::from(E::DbMissing("/x".into())),
+      InfraError::DbMissing("/x".into())
+    );
+    assert_eq!(
+      InfraError::from(E::InvalidHash("h".into())),
+      InfraError::InvalidHash("h".into())
+    );
+    let sqlite = InfraError::from(E::Sqlite(rusqlite::Error::InvalidQuery));
+    assert!(matches!(sqlite, InfraError::Sqlite(m) if m.contains("Query")));
   }
 }

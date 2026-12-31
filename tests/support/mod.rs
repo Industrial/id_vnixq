@@ -1,12 +1,10 @@
-//! Shared harness for each crate's `tests/bin_contract.rs`.
+//! The harness of `tests/bin_contract.rs` (formerly the bin-contract-support crate).
 //!
 //! A case runs the real binary from the crate's manifest dir, asserts its exit
 //! code and, when `golden` is set, compares stdout with
 //! `tests/golden/<case>.stdout`. The workspace path is normalized to
-//! `<WORKSPACE>`. Re-bless with `BLESS=1 cargo test -p <crate> --test bin_contract`.
+//! `<WORKSPACE>`. Re-bless with `BLESS=1 cargo test --test bin_contract`.
 //!
-//! The suites read workspace files (sibling fixtures, `nix/assay/tests`), so they are
-//! excluded from the packaged crates; this crate is never published.
 
 // A test harness: a failed `expect` is the test failure, with the message as its report.
 #![allow(clippy::expect_used)]
@@ -38,10 +36,10 @@ macro_rules! bin_case {
   ($name:ident, [$($arg:expr),* $(,)?], stdin: $stdin:expr, exit: $exit:expr, golden: $golden:expr) => {
     #[test]
     fn $name() {
-      $crate::check(
+      $crate::support::check(
         BIN,
         env!("CARGO_MANIFEST_DIR"),
-        &$crate::Case {
+        &$crate::support::Case {
           name: stringify!($name),
           args: &[$($arg),*],
           stdin: $stdin,
@@ -93,10 +91,7 @@ pub fn check(bin: &str, manifest_dir: &str, case: &Case) {
   if !case.golden {
     return;
   }
-  let workspace = root
-    .join("../..")
-    .canonicalize()
-    .expect("canonical workspace root");
+  let workspace = root.canonicalize().expect("canonical workspace root");
   let actual = stdout.replace(&*workspace.to_string_lossy(), "<WORKSPACE>");
   let golden = root
     .join("tests/golden")
@@ -120,15 +115,4 @@ pub fn check(bin: &str, manifest_dir: &str, case: &Case) {
     case.name,
     golden.display()
   );
-}
-
-/// True when `program` runs (e.g. `nix` for suites that evaluate Nix).
-#[must_use]
-pub fn has_program(program: &str) -> bool {
-  Command::new(program)
-    .arg("--version")
-    .stdout(Stdio::null())
-    .stderr(Stdio::null())
-    .status()
-    .is_ok_and(|s| s.success())
 }

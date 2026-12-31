@@ -6,9 +6,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use crate::store::edge::from_result;
+use crate::store::{NixstoreEnv, PathInfoFlags, PathInfoReport};
 use id_effect::{Effect, effect};
-use nixstore::edge::from_result;
-use nixstore::{NixstoreEnv, PathInfoFlags, PathInfoReport};
 use serde_json::Value;
 
 use crate::caps::{JsonSourceService, NixqEnv};
@@ -159,12 +159,12 @@ pub fn diff(input: PathBuf, right: PathBuf) -> Effect<DiffReport, InfraError, Ni
   })
 }
 
-/// `path-info`: delegates to [`nixstore::path_info`] (provide `nixstore::layer` at the edge).
+/// `path-info`: delegates to [`crate::store::path_info`] (provide [`crate::store::layer`] at the edge).
 pub fn path_info(
   paths: Vec<String>,
   flags: PathInfoFlags,
 ) -> Effect<PathInfoReport, InfraError, NixstoreEnv> {
-  nixstore::path_info(paths, flags).map_err(InfraError::from)
+  crate::store::path_info(paths, flags).map_err(InfraError::from)
 }
 
 #[cfg(test)]
@@ -319,14 +319,14 @@ mod tests {
 #[cfg(test)]
 mod path_info_tests {
   use super::*;
+  use crate::store::{MockPathInfoStore, PathInfoService};
   use id_effect::{assert_exit_fail, expect_exit_success, run_test};
-  use nixstore::{MockPathInfoStore, PathInfoService};
 
   const A: &str = "/nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-a";
 
   #[test]
   fn path_info_fixture_json() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../nixstore/fixtures/minimal");
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/minimal");
     let flags = PathInfoFlags {
       json: true,
       closure_size: true,
@@ -334,7 +334,7 @@ mod path_info_tests {
       ..Default::default()
     };
     let report = expect_exit_success(run_test(
-      path_info(vec![A.into()], flags).provide_layer(nixstore::layer(root)),
+      path_info(vec![A.into()], flags).provide_layer(crate::store::layer(root)),
     ));
     let v = report.to_json_value();
     assert_eq!(v[A]["narSize"], 100);
@@ -346,7 +346,7 @@ mod path_info_tests {
     let store = PathInfoService(Arc::new(MockPathInfoStore::default()));
     assert_exit_fail(
       &run_test(path_info(vec![A.into()], PathInfoFlags::default()).provide(store)),
-      &InfraError::Store(nixstore::InfraError::UnknownPath(A.into())),
+      &InfraError::Store(crate::store::InfraError::UnknownPath(A.into())),
     );
   }
 }

@@ -1,4 +1,4 @@
-//! nixq CLI — JSON/attrpath query on id_effect.
+//! vnixq CLI — JSON/attrpath query on id_effect.
 //!
 //! Exit codes: `0` ok / predicate true / documents equal; `1` predicate false, documents differ
 //! or a typed failure of a JSON command (I/O, bad JSON, attrpath); `2` usage errors and any
@@ -10,15 +10,15 @@ use std::process::ExitCode;
 use clap::{ArgAction, CommandFactory, FromArgMatches, Parser, Subcommand};
 use id_effect::{Effect, succeed};
 
-use nixq::caps::{NixqEnv, layer};
-use nixq::commands::{diff, force_path, get, has_attrs, normalize, path_info, subset};
-use nixq::error::{InfraError, PredicateResult};
-use nixstore::edge::{CliError, print_line, run_main_coded};
+use id_vnixq::caps::{NixqEnv, layer};
+use id_vnixq::commands::{diff, force_path, get, has_attrs, normalize, path_info, subset};
+use id_vnixq::edge::{CliError, print_line, run_main_coded};
+use id_vnixq::error::{InfraError, PredicateResult};
 
 #[derive(Parser)]
 #[command(
-    name = "nixq",
-    about = "JSON/attrpath query + path-info via nixstore",
+    name = "vnixq",
+    about = "JSON/attrpath query, and path-info over the store database",
     // Free `-h` for nix-compatible `--human-readable` on path-info.
     disable_help_flag = true
 )]
@@ -66,7 +66,7 @@ enum Commands {
     #[arg(long, short = 'f', default_value = "-")]
     file: PathBuf,
   },
-  /// Query Nix store path-info (delegates to nixstore)
+  /// Query Nix store path-info from the store database
   PathInfo {
     paths: Vec<String>,
     #[arg(long)]
@@ -119,10 +119,10 @@ fn main() -> ExitCode {
       store,
     } => {
       if paths.is_empty() {
-        eprintln!("nixq path-info: at least one PATH required");
+        eprintln!("vnixq path-info: at least one PATH required");
         return ExitCode::from(2);
       }
-      let flags = nixstore::PathInfoFlags {
+      let flags = id_vnixq::store::PathInfoFlags {
         json,
         size,
         closure_size,
@@ -130,9 +130,9 @@ fn main() -> ExitCode {
         sigs,
         referrers,
       };
-      let root = nixstore::resolve_store_root(store);
+      let root = id_vnixq::store::resolve_store_root(store);
       let program = path_info(paths, flags.clone())
-        .provide_layer(nixstore::layer(root))
+        .provide_layer(id_vnixq::store::layer(root))
         .flat_map(move |report| emit(Some(report.render(&flags)), 0))
         .map_err(CliError);
       // Any path-info failure (unknown path, missing db, ...) exits 2.

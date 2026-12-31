@@ -1,53 +1,90 @@
 [package]
-name = "nixq"
-version.workspace = true
-edition.workspace = true
-rust-version.workspace = true
-authors.workspace = true
-description = "nixq — JSON/attrpath query: get, hasAttrs, subset, force-path, normalize, diff"
-license.workspace = true
-repository.workspace = true
-homepage.workspace = true
-documentation = "https://docs.rs/nixq"
+name = "id_vnixq"
+version = "0.1.0"
+edition = "2024"
+# id_effect 0.13 needs rustc >= 1.94.
+rust-version = "1.94"
+authors = ["Industrial <tom.wieland@gmail.com>"]
+description = "vnixq: JSON/attrpath queries (get, has-attrs, subset, force-path, normalize, diff) and Nix store path-info, on id_effect"
+license = "MIT"
+repository = "https://github.com/Industrial/id_vnixq"
+homepage = "https://github.com/Industrial/id_vnixq"
+documentation = "https://docs.rs/id_vnixq"
 readme = "README.md"
-# bin_contract reads nixstore's fixtures and the unpublished workspace harness crate.
-exclude = ["tests/bin_contract.rs", "tests/golden/**"]
-keywords = ["nix", "json", "query"]
+keywords = ["nix", "json", "query", "path-info"]
 categories = ["development-tools", "command-line-utilities"]
+# The crate is the library, the binary, the tests and their fixture; the Nix, devenv and
+# moon files are for the repository, not for crates.io.
+include = [
+  "src/**",
+  "tests/**",
+  "fixtures/**",
+  "Cargo.toml",
+  "Cargo.lock",
+  "README.md",
+  "LICENSE",
+  "CHANGELOG.md",
+]
 
 [dependencies]
-clap.workspace = true
-serde.workspace = true
-serde_json.workspace = true
-thiserror.workspace = true
-nixstore.workspace = true
-
-id_effect.workspace = true
-# The bin's run edge (`run_main`: Ctrl-C -> 130, defect -> 101); always linked.
-id_effect_cli.workspace = true
-
-[dev-dependencies]
-nixstore = { workspace = true, features = ["test-support"] }
-bin-contract-support.workspace = true
+clap = { version = "4.4", features = ["derive"] }
+# One id_effect version per build (types do not unify): pinned exactly, like every
+# id_v* crate pins it. The owner's rule (2026-12-31): 0.13 everywhere.
+id_effect = "=0.13.0"
+# The bin's run edge (`run_main`: Ctrl-C -> 130, defect -> 101).
+id_effect_cli = "=0.13.0"
+# The store database reads (`pathinfo`), formerly nixstore's own.
+id_vstore = "=0.2.0"
+# id_vstore's connection type: the same rusqlite (bundled through id_vstore).
+rusqlite = "0.37"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2"
 
 [features]
 default = ["cli-exit"]
 # Kept for compatibility: id_effect_cli is no longer optional, so this is a no-op.
 cli-exit = []
-# Exposes `MockJsonSource` (in-memory fake) for dependents' tests.
+# Exposes `MockJsonSource` and `store::MockPathInfoStore` (in-memory fakes) for dependents' tests.
 test-support = []
 
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
-[lints]
-workspace = true
+[lints.rust]
+# `cargo dylint` sets `cfg(dylint_lib = "…")`, used by the narrow `cfg_attr(…, allow(…))`s.
+unexpected_cfgs = { level = "warn", check-cfg = [
+  'cfg(dylint_lib, values("id_effect_lints"))',
+] }
+rust_2018_idioms = { level = "warn", priority = -1 }
+unsafe_code = "deny"
+missing_docs = "warn"
+
+# CI runs clippy with `-D warnings`, so every `warn` here is a hard gate.
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.test]
+debug = "line-tables-only"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
 
 [lib]
-name = "nixq"
+name = "id_vnixq"
 path = "src/lib/mod.rs"
 
 [[bin]]
-name = "nixq"
+name = "vnixq"
 path = "src/main.rs"

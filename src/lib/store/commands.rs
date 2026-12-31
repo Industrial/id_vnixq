@@ -6,9 +6,9 @@ use std::sync::Arc;
 use id_effect::{Effect, effect};
 use serde_json::{Map, Value};
 
-use crate::caps::{NixstoreEnv, PathInfoService};
-use crate::error::InfraError;
-use crate::model::{PathInfo, QueryOpts, human_bytes};
+use crate::store::caps::{NixstoreEnv, PathInfoService};
+use crate::store::error::InfraError;
+use crate::store::{PathInfo, QueryOpts, human_bytes};
 
 /// `path-info` output flags (mirroring `nix path-info`).
 #[derive(Debug, Clone, Default)]
@@ -31,8 +31,8 @@ impl PathInfoFlags {
   /// The fields a query has to compute for these flags.
   pub fn query_opts(&self) -> QueryOpts {
     QueryOpts {
-      include_referrers: self.referrers,
-      include_closure_size: self.closure_size,
+      referrers: self.referrers,
+      closure_size: self.closure_size,
     }
   }
 }
@@ -49,7 +49,7 @@ impl PathInfoReport {
   pub fn to_json_value(&self) -> Value {
     let mut out = Map::new();
     for info in &self.infos {
-      out.insert(info.path.clone(), info.to_json_value());
+      out.insert(info.path.clone(), nix_store_core::pathinfo::to_json(info));
     }
     Value::Object(out)
   }
@@ -126,13 +126,13 @@ pub fn path_info(
 
 /// Convenience: resolve store root from an optional `--store`.
 pub fn resolve_store_root(store: Option<PathBuf>) -> PathBuf {
-  store.unwrap_or_else(|| PathBuf::from(crate::db::DEFAULT_STORE_ROOT))
+  store.unwrap_or_else(|| PathBuf::from(crate::store::DEFAULT_STORE_ROOT))
 }
 
 #[cfg(test)]
 mod tests {
   use super::*;
-  use crate::caps::{MockPathInfoStore, layer};
+  use crate::store::caps::{MockPathInfoStore, layer};
   use id_effect::{assert_exit_fail, expect_exit_success, run_test};
 
   const C: &str = "/nix/store/cccccccccccccccccccccccccccccccc-c";

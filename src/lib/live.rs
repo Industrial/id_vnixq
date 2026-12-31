@@ -4,8 +4,8 @@
 use std::io::Read;
 use std::path::Path;
 
+use crate::store::edge::from_result;
 use id_effect::{Effect, suspend};
-use nixstore::edge::from_result;
 
 use crate::caps::JsonSource;
 use crate::error::InfraError;
