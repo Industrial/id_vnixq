@@ -1,6 +1,6 @@
 [package]
 name = "id_vnixq"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 # id_effect 0.13 needs rustc >= 1.94.
 rust-version = "1.94"
@@ -34,9 +34,9 @@ id_effect = "=0.13.0"
 # The bin's run edge (`run_main`: Ctrl-C -> 130, defect -> 101).
 id_effect_cli = "=0.13.0"
 # The store database reads (`pathinfo`), formerly nixstore's own.
-id_vstore = "=0.2.0"
+id_vstore = "=0.3.0"
 # id_vstore's connection type: the same rusqlite (bundled through id_vstore).
-rusqlite = "0.37"
+rusqlite = "0.41"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2"
