@@ -30,11 +30,11 @@ include = [
 clap = { version = "4.4", features = ["derive"] }
 # One id_effect version per build (types do not unify): pinned exactly, like every
 # id_v* crate pins it. The owner's rule (2026-12-31): 0.13 everywhere.
-id_effect = "=0.13.0"
+id_effect = "=0.15.0"
 # The bin's run edge (`run_main`: Ctrl-C -> 130, defect -> 101).
-id_effect_cli = "=0.13.0"
+id_effect_cli = "=0.15.0"
 # The store database reads (`pathinfo`), formerly nixstore's own.
-id_vstore = "=0.3.0"
+id_vstore = "=0.3.1"
 # id_vstore's connection type: the same rusqlite (bundled through id_vstore).
 rusqlite = "0.41"
 serde = { version = "1.0", features = ["derive"] }
