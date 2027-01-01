@@ -1,6 +1,6 @@
 [package]
 name = "id_vnixq"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 # id_effect 0.13 needs rustc >= 1.94.
 rust-version = "1.94"
